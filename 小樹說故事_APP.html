@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="canopy">
+  <title>小樹說故事 APP｜國小低年級生活課程自然觀察助手</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,500;0,7..72,600;0,7..72,700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.9.17/build/Tone.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Canopy Palette: Soil & Leaf strata (柔和米白與護眼綠) */
+      --background: #faf6ef;
+      --surface-container-low: #f0eae0;
+      --surface-container: #e8e0d2;
+      --surface-container-high: #ddd3c2;
+      --surface-paper: #fdfaf4;
+
+      /* Ink */
+      --on-surface: #2a302b;
+      --on-surface-variant: #4a524b;
+
+      /* Lines */
+      --outline: #737872;
+      --outline-variant: #cbc5b8;
+
+      /* Accents */
+      --primary: #366948;
+      --primary-hover: #2b543a;
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;
+      --on-primary-container: #1f4d30;
+      --secondary: #5c635c;
+      --tertiary: #8f5822;
+      --tertiary-container: #f2d4a7;
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --error-container: #fbe8e7;
+      --on-error: #ffffff;
+
+      /* Semantic & Data */
+      --positive: #366948;
+      --warning: #b56d1c;
+      --focus: #366948;
+      --data-1: #366948;
+      --data-2: #8f5822;
+      --data-3: #a85438;
+      --data-4: #4b6b78;
+      --data-context: #b5b0a3;
+      --tree-bark: #7b5436;
+      --tree-bark-light: #a67853;
+      --tree-leaf-bright: #5b9a69;
+      --tree-fruit-red: #c94c38;
+      --tree-sun: #e5b75a;
+
+      /* Fonts */
+      --font-headline: 'Noto Serif TC', 'Literata', serif;
+      --font-body: 'Noto Sans TC', 'Nunito Sans', sans-serif;
+      --font-label: 'Noto Sans TC', 'Geist Mono', monospace;
+
+      /* Type Scale (Focused Tool) */
+      --display-size: clamp(1.65rem, 1.35rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.08rem + 0.5vw, 1.45rem);
+      --subhead-size: clamp(1.05rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.95rem, 0.92rem + 0.18vw, 1.0625rem);
+      --label-size: 0.8125rem;
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Shape */
+      --rounded: 0.75rem;
+      --rounded-lg: 1.125rem;
+      --rounded-full: 9999px;
+
+      /* Effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.06);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.11);
+      --border-soft: 1px solid rgb(203 197 184 / 0.75);
+      --focus-glow: 0 0 0 4px rgb(54 105 72 / 0.22);
+      --backdrop-scrim: rgb(42 48 43 / 0.45);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-glow);
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-lg) var(--space-2xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .app-shell * { min-width: 0; }
+
+    /* Top Header & Global Action Bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .brand-emblem {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    .brand-sub {
+      margin: var(--space-xs) 0 0;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0.6rem 1.05rem;
+      border-radius: var(--rounded);
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+      text-decoration: none;
+      line-height: 1.25;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-soft);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      box-shadow: var(--shadow-soft-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-warm {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .btn-warm:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    .btn-danger-soft {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    .btn-hero-tts {
+      width: 100%;
+      min-height: 62px;
+      font-size: 1.2rem;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded-lg);
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-soft);
+    }
+    .btn-hero-tts:hover:not(:disabled) {
+      background: var(--primary-hover);
+      box-shadow: var(--shadow-soft-hover);
+    }
+    .btn-hero-tts.is-speaking {
+      background: var(--tertiary);
+    }
+
+    /* Status Pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--rounded-full);
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .status-pill.is-ready {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .status-pill.is-warn {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    /* Canopy Almanac / UDL 1-2-3 Step Strip */
+    .udl-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .udl-strip-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      white-space: nowrap;
+    }
+
+    .udl-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .udl-step {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .udl-step.is-done {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .udl-step.is-active {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .udl-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .udl-step.is-done .udl-badge {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .udl-step.is-active .udl-badge {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .stack-col {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Cards (Canopy tone-stepped loam layers) */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+
+    .card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .card-kicker {
+      margin: 0 0 var(--space-xs);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card.is-leaf-highlight .card-kicker {
+      color: var(--on-primary-container);
+    }
+
+    .card-heading {
+      margin: 0 0 var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .card-lead {
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.95rem;
+      max-width: 65ch;
+    }
+    .card.is-leaf-highlight .card-lead {
+      color: var(--on-primary-container);
+    }
+
+    /* Photo Dropzone & Preview */
+    .photo-stage {
+      position: relative;
+      background: var(--surface-paper);
+      border: 2px dashed var(--outline);
+      border-radius: var(--rounded-lg);
+      min-height: 230px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: var(--space-md);
+      overflow: hidden;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+    .photo-stage.has-image {
+      border-style: solid;
+      border-color: var(--primary);
+      padding: var(--space-xs);
+    }
+    .photo-stage.is-dragover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    .photo-preview-img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: var(--rounded);
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-empty {
+      display: grid;
+      gap: var(--space-sm);
+      justify-items: center;
+      color: var(--on-surface-variant);
+    }
+
+    .photo-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .hidden-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Sample Tree Specimens for 1-Tap Classroom Testing */
+    .sample-row-label {
+      margin: var(--space-md) 0 var(--space-sm);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .sample-btn {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      padding: var(--space-sm);
+      min-height: 76px;
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-paper);
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .sample-btn:hover {
+      background: var(--surface-container);
+      transform: translateY(-2px);
+    }
+    .sample-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Observation Chips (Tree Parts & Features) */
+    .chip-group-title {
+      margin: var(--space-md) 0 var(--space-sm);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .obs-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--rounded-full);
+      border: var(--border-soft);
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .obs-chip:hover {
+      background: var(--surface-container);
+      transform: translateY(-1px);
+    }
+    .obs-chip.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-soft);
+    }
+    .obs-chip.is-part.is-selected {
+      background: var(--tertiary);
+      color: var(--on-primary);
+      border-color: var(--tertiary);
+    }
+
+    /* Story Output Card */
+    .tree-persona-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .tree-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-paper);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-soft);
+    }
+    .tree-avatar.is-talking {
+      animation: gentleBounce 0.7s var(--ease-in-out) infinite alternate;
+    }
+
+    @keyframes gentleBounce {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-4px) scale(1.04); }
+    }
+
+    .story-bubble {
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-soft);
+      margin-bottom: var(--space-md);
+    }
+
+    .story-text {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: clamp(1.22rem, 1.05rem + 0.65vw, 1.55rem);
+      line-height: 1.65;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .story-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--border-soft);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .encourage-box {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      font-size: 0.94rem;
+      margin-top: var(--space-md);
+    }
+
+    /* Kid Quick Chat with Tree */
+    .quick-ask-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .ask-chip {
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-paper);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .ask-chip:hover {
+      background: var(--surface-container);
+    }
+
+    .tree-reply-box {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-paper);
+      color: var(--on-surface);
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    /* Music Generator Card (Tone.js) */
+    .music-controls {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .music-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .music-btn {
+      min-height: 48px;
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-paper);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .music-btn.is-playing {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border-color: var(--tertiary);
+    }
+
+    /* Google Maps / Campus Habitat Vector Explorer */
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .taiwan-map-box {
+      background: var(--surface-paper);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      border: var(--border-soft);
+      display: grid;
+      place-items: center;
+      min-height: 220px;
+    }
+
+    .region-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.45rem 0.75rem;
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-paper);
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .region-btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .region-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .habitat-fact {
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-paper);
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: grid;
+      gap: 6px;
+      margin-bottom: var(--space-md);
+    }
+    .field-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 0.85rem;
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      background: var(--surface-paper);
+      color: var(--on-surface);
+    }
+    .field-select {
+      padding-right: 2.2rem;
+    }
+    .field-textarea {
+      min-height: 180px;
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* Footer Classroom Controls & Privacy Guard */
+    .bottom-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+    }
+
+    .privacy-note {
+      font-size: 0.86rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      max-width: 65ch;
+    }
+
+    /* Inline Message Banner */
+    .inline-banner {
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: none;
+      gap: var(--space-sm);
+      align-items: flex-start;
+    }
+    .inline-banner.is-visible {
+      display: flex;
+    }
+    .inline-banner.is-info {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .inline-banner.is-warn {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .inline-banner.is-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    /* Modal Backdrop & Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop-scrim);
+      display: none;
+      place-items: center;
+      padding: var(--space-md);
+      z-index: 900;
+      overflow-y: auto;
+    }
+    .modal-backdrop.is-open {
+      display: grid;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      background: var(--background);
+      color: var(--on-surface);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-soft-hover);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    /* SVG Class Tokens (no inline hex in body) */
+    .svg-bark { fill: var(--tree-bark); }
+    .svg-bark-light { fill: var(--tree-bark-light); }
+    .svg-leaf { fill: var(--primary); }
+    .svg-leaf-bright { fill: var(--tree-leaf-bright); }
+    .svg-leaf-pale { fill: var(--primary-container); }
+    .svg-fruit { fill: var(--tree-fruit-red); }
+    .svg-ochre { fill: var(--tertiary); }
+    .svg-ochre-light { fill: var(--tertiary-container); }
+    .svg-sun { fill: var(--tree-sun); }
+    .svg-ink { fill: var(--on-surface); }
+    .svg-stroke-ink { stroke: var(--on-surface); fill: none; }
+    .svg-stroke-bark { stroke: var(--tree-bark); fill: none; }
+    .svg-map-land { fill: var(--primary-container); stroke: var(--primary); stroke-width: 2; }
+    .svg-map-pin { fill: var(--tertiary); stroke: var(--surface-paper); stroke-width: 2; cursor: pointer; }
+    .svg-map-pin.is-active { fill: var(--error); }
+
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .udl-strip {
+        grid-template-columns: 1fr;
+      }
+      .udl-steps {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: var(--space-sm) var(--space-sm) var(--space-xl);
+      }
+      .top-bar {
+        padding: var(--space-md);
+      }
+      .sample-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .photo-actions {
+        grid-template-columns: 1fr;
+      }
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+      .music-preset-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <div class="brand-emblem" aria-hidden="true">
+          <i data-lucide="trees" width="28" height="28"></i>
+        </div>
+        <div>
+          <h1 class="brand-title">小樹說故事 APP</h1>
+          <p class="brand-sub">國小低年級生活課程｜拍樹照・找發現・聽大樹說 30 字童趣故事</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span id="api-status-pill" class="status-pill is-warn">尚未設定 API 金鑰</span>
+        <button type="button" class="btn btn-secondary" onclick="downloadSingleHtml()">
+          <i data-lucide="download" width="18" height="18" aria-hidden="true"></i>
+          <span>⬇️ 下載單一 HTML</span>
+        </button>
+        <button type="button" class="btn btn-primary" onclick="openApiModal()">
+          <i data-lucide="settings" width="18" height="18" aria-hidden="true"></i>
+          <span>⚙️ API 設定</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Global Status / Positive Feedback Banner -->
+    <div id="global-banner" class="inline-banner" role="status" aria-live="polite">
+      <span id="global-banner-text"></span>
+      <button type="button" id="copy-error-btn" class="btn btn-secondary" style="display:none; margin-left:auto;" onclick="copyLastError()">
+        📋 複製錯誤資訊
+      </button>
+    </div>
+
+    <!-- UDL Clear 1-2-3 Step Strip -->
+    <nav class="udl-strip" aria-label="學習步驟說明">
+      <div class="udl-strip-title">
+        <i data-lucide="sparkles" width="16" height="16" aria-hidden="true"></i>
+        <span>跟著三步驟一起玩</span>
+      </div>
+      <div class="udl-steps">
+        <div id="step-ind-1" class="udl-step is-active">
+          <span class="udl-badge">1</span>
+          <span>拍張大樹局部照片</span>
+        </div>
+        <div id="step-ind-2" class="udl-step">
+          <span class="udl-badge">2</span>
+          <span>點選你看到的發現</span>
+        </div>
+        <div id="step-ind-3" class="udl-step">
+          <span class="udl-badge">3</span>
+          <span>聽小樹大聲說故事</span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main 2-Column Interactive Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Input (Photo + Observation Checklists + Campus Map) -->
+      <div class="stack-col">
+        <!-- Step 1: Photo Capture / Upload & Sample Specimens -->
+        <section class="card" aria-labelledby="sec-photo-heading">
+          <p class="card-kicker">步驟 1｜分析影像 (Analyze images)</p>
+          <h2 id="sec-photo-heading" class="card-heading">幫校園大樹拍一張局部照片</h2>
+          <p class="card-lead">用相機拍下樹葉、果實、樹幹或種子，也可以直接點選下方的校園圖鑑來試試看！</p>
+
+          <div id="photo-dropzone" class="photo-stage" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+            <div id="photo-empty-state" class="photo-empty">
+              <i data-lucide="camera" width="40" height="40" aria-hidden="true"></i>
+              <strong>把照片拖進這裡，或點下方按鈕拍照／選照片</strong>
+              <span style="font-size:0.86rem;">支援 JPG、PNG、WebP 照片（僅即時分析，不上傳個人資訊）</span>
+            </div>
+            <img id="photo-preview-img" class="photo-preview-img" alt="目前選擇的校園大樹局部照片" style="display:none;">
+          </div>
+
+          <input type="file" id="camera-file-input" class="hidden-input" accept="image/*" capture="environment" onchange="handleFileSelected(this)">
+          <input type="file" id="gallery-file-input" class="hidden-input" accept="image/*" onchange="handleFileSelected(this)">
+
+          <div class="photo-actions">
+            <button type="button" class="btn btn-primary" onclick="triggerCameraUpload()">
+              <i data-lucide="camera" width="20" height="20" aria-hidden="true"></i>
+              <span>📷 相機拍照</span>
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="triggerGalleryUpload()">
+              <i data-lucide="image-plus" width="20" height="20" aria-hidden="true"></i>
+              <span>🖼️ 從相簿選照片</span>
+            </button>
+          </div>
+
+          <p class="sample-row-label">🏫 沒有照片嗎？點點看校園大樹圖鑑範例：</p>
+          <div class="sample-grid">
+            <button type="button" class="sample-btn" id="sample-banyan" onclick="selectSampleTree('banyan', this)">
+              <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+                <path class="svg-leaf" d="M24 6C15 10 10 20 12 31C14 38 20 42 24 42C28 42 34 38 36 31C38 20 33 10 24 6Z"/>
+                <path class="svg-stroke-ink" stroke-width="2" d="M24 12V40M24 22L17 18M24 28L31 23"/>
+              </svg>
+              <span>榕樹葉子</span>
+            </button>
+            <button type="button" class="sample-btn" id="sample-flame" onclick="selectSampleTree('flame', this)">
+              <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+                <ellipse class="svg-bark" cx="24" cy="24" rx="18" ry="8" transform="rotate(-18 24 24)"/>
+                <circle class="svg-ochre-light" cx="17" cy="26" r="3"/>
+                <circle class="svg-ochre-light" cx="24" cy="24" r="3"/>
+                <circle class="svg-ochre-light" cx="31" cy="22" r="3"/>
+              </svg>
+              <span>鳳凰豆莢</span>
+            </button>
+            <button type="button" class="sample-btn" id="sample-trunk" onclick="selectSampleTree('trunk', this)">
+              <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+                <rect class="svg-bark" x="14" y="8" width="20" height="32" rx="4"/>
+                <path class="svg-stroke-ink" stroke-width="2" d="M20 12V36M28 14V34M24 18V28"/>
+              </svg>
+              <span>粗糙樹幹</span>
+            </button>
+            <button type="button" class="sample-btn" id="sample-fruit" onclick="selectSampleTree('fruit', this)">
+              <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+                <path class="svg-stroke-bark" stroke-width="2.5" d="M24 8V18"/>
+                <circle class="svg-fruit" cx="24" cy="28" r="11"/>
+                <path class="svg-leaf-bright" d="M24 14C29 10 34 11 35 15C31 18 27 17 24 14Z"/>
+              </svg>
+              <span>紅紅果實</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 2: Observation Checklist -->
+        <section class="card" aria-labelledby="sec-obs-heading">
+          <p class="card-kicker">步驟 2｜生活觀察紀錄</p>
+          <h2 id="sec-obs-heading" class="card-heading">你觀察到大樹的哪裡？長什麼樣子？</h2>
+
+          <div class="chip-group-title">
+            <span>① 這是大樹的哪個部位？（單選）</span>
+          </div>
+          <div class="chip-grid" id="part-chip-grid" role="radiogroup" aria-label="樹木部位">
+            <button type="button" class="obs-chip is-part is-selected" data-part="樹葉" onclick="selectTreePart('樹葉', this)">🍃 樹葉</button>
+            <button type="button" class="obs-chip is-part" data-part="果實" onclick="selectTreePart('果實', this)">🍎 果實</button>
+            <button type="button" class="obs-chip is-part" data-part="樹枝" onclick="selectTreePart('樹枝', this)">🌿 樹枝</button>
+            <button type="button" class="obs-chip is-part" data-part="樹幹" onclick="selectTreePart('樹幹', this)">🪵 樹幹</button>
+            <button type="button" class="obs-chip is-part" data-part="種子" onclick="selectTreePart('種子', this)">🌱 種子</button>
+          </div>
+
+          <div class="chip-group-title">
+            <span>② 勾選觀察重點（可複選 1～4 個）</span>
+            <span id="obs-count-label" style="font-size:0.84rem; color:var(--primary);">已選 2 個</span>
+          </div>
+          <div class="chip-grid" id="feature-chip-grid" role="group" aria-label="觀察重點">
+            <button type="button" class="obs-chip is-selected" data-feature="形狀" onclick="toggleFeature('形狀', this)">🔷 形狀</button>
+            <button type="button" class="obs-chip is-selected" data-feature="顏色" onclick="toggleFeature('顏色', this)">🎨 顏色</button>
+            <button type="button" class="obs-chip" data-feature="觸感" onclick="toggleFeature('觸感', this)">✋ 觸感</button>
+            <button type="button" class="obs-chip" data-feature="紋路" onclick="toggleFeature('紋路', this)">〰️ 紋路</button>
+            <button type="button" class="obs-chip" data-feature="粗細" onclick="toggleFeature('粗細', this)">📏 粗細</button>
+            <button type="button" class="obs-chip" data-feature="大小" onclick="toggleFeature('大小', this)">🔍 大小</button>
+            <button type="button" class="obs-chip" data-feature="高矮" onclick="toggleFeature('高矮', this)">🪜 高矮</button>
+          </div>
+
+          <div style="margin-top: var(--space-lg);">
+            <button type="button" id="generate-story-btn" class="btn btn-primary" style="width:100%; min-height:54px; font-size:1.1rem;" onclick="generateTreeStory()">
+              <i data-lucide="wand-sparkles" width="22" height="22" aria-hidden="true"></i>
+              <span>✨ 請小樹幫我說故事！</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Functional Block 3: Google Maps / Campus Tree Ecology Explorer -->
+        <section class="card" aria-labelledby="sec-map-heading">
+          <p class="card-kicker">地理探索｜谷歌地圖校園樹友 (Google Maps Data)</p>
+          <h2 id="sec-map-heading" class="card-heading">小樹住在哪裡？看看台灣校樹地圖</h2>
+          <p class="card-lead">選一個你學校的地區和校園角落，小樹會知道那裡的陽光、風和鄰居是誰喔！</p>
+
+          <div class="field-group">
+            <label for="campus-spot-select" class="field-label">校園裡的位置</label>
+            <select id="campus-spot-select" class="field-select" onchange="updateCampusContext()">
+              <option value="操場跑道旁">🏃 操場跑道旁（曬太陽最開心）</option>
+              <option value="校門口迎賓道">🏫 校門口迎賓道（每天跟大家說早安）</option>
+              <option value="校園生態池畔">🦆 校園生態池畔（水聲滴答陪我長大）</option>
+              <option value="教室窗邊小花園">🪟 教室窗邊小花園（聽見小朋友讀書聲）</option>
+            </select>
+          </div>
+
+          <div class="map-layout">
+            <div class="taiwan-map-box">
+              <svg viewBox="0 0 180 240" width="160" height="215" role="img" aria-label="台灣校樹分區向量地圖">
+                <!-- Simplified vector outline of Taiwan -->
+                <path class="svg-map-land" d="M108 18 C124 22, 134 36, 130 56 C125 82, 118 115, 108 150 C98 182, 86 212, 76 226 C68 214, 58 190, 50 162 C44 134, 48 96, 62 66 C74 42, 92 22, 108 18 Z"/>
+                <circle id="pin-north" class="svg-map-pin is-active" cx="105" cy="40" r="8" onclick="selectTaiwanRegion('north')"/>
+                <circle id="pin-central" class="svg-map-pin" cx="76" cy="96" r="8" onclick="selectTaiwanRegion('central')"/>
+                <circle id="pin-south" class="svg-map-pin" cx="68" cy="170" r="8" onclick="selectTaiwanRegion('south')"/>
+                <circle id="pin-east" class="svg-map-pin" cx="114" cy="112" r="8" onclick="selectTaiwanRegion('east')"/>
+              </svg>
+            </div>
+            <div>
+              <div class="region-list">
+                <button type="button" id="reg-btn-north" class="region-btn is-selected" onclick="selectTaiwanRegion('north')">
+                  <span>📍 北台灣校樹區</span><span>25.0°N</span>
+                </button>
+                <button type="button" id="reg-btn-central" class="region-btn" onclick="selectTaiwanRegion('central')">
+                  <span>📍 中台灣校樹區</span><span>24.1°N</span>
+                </button>
+                <button type="button" id="reg-btn-south" class="region-btn" onclick="selectTaiwanRegion('south')">
+                  <span>📍 南台灣校樹區</span><span>22.6°N</span>
+                </button>
+                <button type="button" id="reg-btn-east" class="region-btn" onclick="selectTaiwanRegion('east')">
+                  <span>📍 東台灣校樹區</span><span>23.9°N</span>
+                </button>
+              </div>
+              <div id="habitat-fact-box" class="habitat-fact">
+                北台灣（25.0°N, 121.5°E）：常有暖暖海風和細雨，榕樹、樟樹最喜歡在這裡伸懶腰！
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Featured Story Result + Big TTS Button + Music + Tree Q&A -->
+      <div class="stack-col">
+        <!-- Featured Pale-Leaf Highlight Card: Little Tree Story & TTS -->
+        <section class="card is-leaf-highlight" aria-labelledby="sec-story-heading">
+          <div class="tree-persona-header">
+            <div id="tree-avatar" class="tree-avatar" aria-hidden="true">
+              <svg width="46" height="46" viewBox="0 0 48 48">
+                <rect class="svg-bark" x="20" y="28" width="8" height="14" rx="2"/>
+                <circle class="svg-leaf" cx="24" cy="20" r="14"/>
+                <circle class="svg-leaf-bright" cx="16" cy="22" r="8"/>
+                <circle class="svg-leaf-bright" cx="32" cy="22" r="8"/>
+                <circle class="svg-ink" cx="20" cy="19" r="1.8"/>
+                <circle class="svg-ink" cx="28" cy="19" r="1.8"/>
+                <path class="svg-stroke-ink" stroke-width="2" stroke-linecap="round" d="M20 24 Q24 27 28 24"/>
+              </svg>
+            </div>
+            <div>
+              <p class="card-kicker">步驟 3｜雙子座智能創作與語音朗讀</p>
+              <h2 id="sec-story-heading" class="card-heading" style="margin-bottom:0;">校園大樹這樣說⋯</h2>
+            </div>
+          </div>
+
+          <div class="story-bubble">
+            <p id="story-output-text" class="story-text">
+              「嗨！我是操場旁的大榕樹，我綠油油的愛心葉子像小扇子，風一吹就替你扇涼涼喔！」
+            </p>
+            <div class="story-meta-row">
+              <span id="story-char-count">字數：約 35 字</span>
+              <span id="story-source-badge">目前顯示：範例故事（點左邊按鈕用 AI 創作新故事）</span>
+            </div>
+          </div>
+
+          <!-- Big Prominent TTS Play Button for 6-Year-Olds -->
+          <button type="button" id="tts-play-btn" class="btn btn-hero-tts" onclick="toggleSpeakStory()">
+            <i data-lucide="volume-2" width="28" height="28" aria-hidden="true"></i>
+            <span id="tts-btn-label">🔊 聽小樹說故事</span>
+          </button>
+
+          <div class="encourage-box">
+            <span aria-hidden="true" style="font-size:1.3rem;">🌟</span>
+            <div>
+              <strong id="encourage-title">小樹給你的鼓勵：</strong>
+              <span id="encourage-text">你的觀察好仔細！先選一張照片和觀察重點，再點「聽小樹說故事」試試看吧！</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Functional Block 5: Generate Music (Tone.js Nature Melody) -->
+        <section class="card" aria-labelledby="sec-music-heading">
+          <p class="card-kicker">氣氛配樂｜生成音樂 (Generate music)</p>
+          <h2 id="sec-music-heading" class="card-heading">🎵 大樹森林音樂盒</h2>
+          <p class="card-lead">點一首小樹的歌，搭配故事一起聽，感受校園裡的微風與陽光吧！</p>
+
+          <div class="music-controls">
+            <div class="music-preset-grid">
+              <button type="button" class="music-btn" id="music-breeze" onclick="toggleTreeMusic('breeze', this)">🍃 微風沙沙葉子歌</button>
+              <button type="button" class="music-btn" id="music-sun" onclick="toggleTreeMusic('sun', this)">☀️ 陽光暖暖果實歌</button>
+              <button type="button" class="music-btn" id="music-earth" onclick="toggleTreeMusic('earth', this)">🪵 大地穩穩樹幹歌</button>
+              <button type="button" class="music-btn" id="music-seed" onclick="toggleTreeMusic('seed', this)">🌱 小小種子發芽歌</button>
+            </div>
+            <div id="music-status-line" style="font-size:0.86rem; color:var(--on-surface-variant);">
+              音樂盒準備好了，點選上方曲目就能播放柔和小旋律。
+            </div>
+          </div>
+        </section>
+
+        <!-- Follow-up Interactive Q&A with Little Tree -->
+        <section class="card" aria-labelledby="sec-chat-heading">
+          <p class="card-kicker">延伸互動｜跟小樹聊一句</p>
+          <h2 id="sec-chat-heading" class="card-heading">💬 你想問大樹什麼問題？</h2>
+          <p class="card-lead">點一個問題，讓 AI 小樹用童趣的口吻回答你！</p>
+
+          <div class="quick-ask-grid">
+            <button type="button" class="ask-chip" onclick="askLittleTree('請問大樹，誰常常來找你玩？')">🐦 誰常來找你玩？</button>
+            <button type="button" class="ask-chip" onclick="askLittleTree('下雨天的時候，你在做什麼呢？')">🌧️ 下雨天你在做什麼？</button>
+            <button type="button" class="ask-chip" onclick="askLittleTree('我要怎麼照顧你，讓你長得高又壯？')">💧 要怎麼照顧你？</button>
+          </div>
+
+          <div id="tree-reply-box" class="tree-reply-box" aria-live="polite">
+            🌱 點一個上面的問題，大樹就會回答你喔！
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Classroom Utility & Privacy Footer -->
+    <footer class="bottom-toolbar">
+      <div class="privacy-note">
+        <i data-lucide="shield-check" width="22" height="22" aria-hidden="true"></i>
+        <span>校園隱私與安全守護：本工具不蒐集姓名、學號或個資，照片僅做即時觀察分析，所有故事內容均符合正向教育規範。</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-warm" onclick="exportLearningResult()">
+          <i data-lucide="clipboard-check" width="18" height="18" aria-hidden="true"></i>
+          <span>📋 匯出／複製學習成果</span>
+        </button>
+        <button type="button" id="reset-app-btn" class="btn btn-danger-soft" onclick="resetAppWithConfirm(this)">
+          <i data-lucide="rotate-ccw" width="18" height="18" aria-hidden="true"></i>
+          <span>🔄 重新開始／重置</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- API Settings Modal -->
+  <div id="api-settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="api-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="api-modal-title" class="modal-title">⚙️ Gemini API 設定</h2>
+        <button type="button" class="btn btn-secondary" onclick="closeApiModal()" aria-label="關閉 API 設定視窗">✕ 關閉</button>
+      </div>
+
+      <p style="margin-top:0; font-size:0.92rem; color:var(--on-surface-variant);">
+        使用 Google AI Studio 免費額度模型（Flash 系列）即可運行。金鑰僅儲存在您的瀏覽器本地（<code>localStorage</code>），不會上傳至其他伺服器。
+      </p>
+
+      <div class="field-group">
+        <label for="api-key-input" class="field-label">Gemini API 金鑰（接受 AIza 或 AQ. 等格式）</label>
+        <div class="input-row">
+          <input type="password" id="api-key-input" class="field-input" autocomplete="off" spellcheck="false" placeholder="請貼上你的 Gemini API Key">
+          <button type="button" id="toggle-key-vis-btn" class="btn btn-secondary" onclick="toggleKeyVisibility()">顯示</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="model-select" class="field-label">選擇 Gemini 模型（支援 Gemini 3.1 及以上版本）</label>
+        <select id="model-select" class="field-select" onchange="syncModelFromSelect()">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設・快速省額度）</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash（智慧創作）</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+          <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+          <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+          <option value="custom">自訂模型名稱（下方輸入）</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="model-custom-input" class="field-label">目前使用的模型名稱（可手動修改）</label>
+        <input type="text" id="model-custom-input" class="field-input" value="gemini-3.5-flash-lite" oninput="syncModelFromInput()">
+      </div>
+
+      <div id="api-modal-feedback" class="inline-banner" role="status" aria-live="polite">
+        <span id="api-modal-feedback-text"></span>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="saveApiKeyManual()">💾 儲存</button>
+        <button type="button" class="btn btn-warm" onclick="testGeminiConnection()">🔌 測試連線</button>
+        <button type="button" class="btn btn-danger-soft" onclick="clearApiKey()">🗑️ 清除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback Source Code Export Modal (if download blocked by sandbox/iframe) -->
+  <div id="export-source-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="export-modal-title" class="modal-title">📄 複製單一 HTML 原始碼</h2>
+        <button type="button" class="btn btn-secondary" onclick="closeExportModal()">✕ 關閉</button>
+      </div>
+      <p style="margin-top:0; font-size:0.92rem; color:var(--on-surface-variant);">
+        目前的瀏覽器或預覽視窗阻擋了直接下載。請複製下方完整原始碼，貼到純文字記事本並存成 <code>小樹說故事APP.html</code>，即可離線雙擊開啟！（已自動移除您的 API 金鑰，安全無虞）
+      </p>
+      <div class="field-group">
+        <label for="export-source-textarea" class="field-label">完整單一 HTML 原始碼</label>
+        <textarea id="export-source-textarea" class="field-textarea" readonly></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="copyExportSource()">📋 複製原始碼</button>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =====================================================================
+       Global State & Safe Storage Helpers
+    ===================================================================== */
+    const STORAGE_KEY_API = 'gemini_api_key';
+    const STORAGE_KEY_MODEL = 'gemini_model_name';
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    const ENV_DEFAULT_API_KEY = '';
+
+    const appState = {
+      selectedPart: '樹葉',
+      selectedFeatures: ['形狀', '顏色'],
+      selectedSampleId: 'banyan',
+      imageBase64: '',
+      imageMimeType: 'image/png',
+      campusSpot: '操場跑道旁',
+      regionId: 'north',
+      storyText: '「嗨！我是操場旁的大榕樹，我綠油油的愛心葉子像小扇子，風一吹就替你扇涼涼喔！」',
+      encourageText: '你的觀察好仔細！先選一張照片和觀察重點，再點「聽小樹說故事」試試看吧！',
+      treeReplyText: '🌱 點一個上面的問題，大樹就會回答你喔！',
+      modelName: DEFAULT_MODEL,
+      lastErrorDetail: '',
+      isSpeaking: false,
+      activeAudio: null,
+      activeMusicId: null,
+      musicLoop: null,
+      musicSynth: null
+    };
+
+    const REGION_DATA = {
+      north: {
+        name: '北台灣校樹區',
+        coords: '25.0°N, 121.5°E',
+        fact: '北台灣（25.0°N, 121.5°E）：常有暖暖海風和細雨，榕樹、樟樹最喜歡在這裡伸懶腰！'
+      },
+      central: {
+        name: '中台灣校樹區',
+        coords: '24.1°N, 120.7°E',
+        fact: '中台灣（24.1°N, 120.7°E）：陽光溫柔又舒服，台灣欒樹與黑板樹在微風裡輕輕唱歌！'
+      },
+      south: {
+        name: '南台灣校樹區',
+        coords: '22.6°N, 120.3°E',
+        fact: '南台灣（22.6°N, 120.3°E）：太陽公公特別熱情，鳳凰木與大王椰子開出亮晶晶的笑容！'
+      },
+      east: {
+        name: '東台灣校樹區',
+        coords: '23.9°N, 121.6°E',
+        fact: '東台灣（23.9°N, 121.6°E）：靠山又看海，山櫻花與烏臼樹每天都在大口呼吸新鮮空氣！'
+      }
+    };
+
+    const SAMPLE_STORIES = {
+      banyan: {
+        part: '樹葉',
+        features: ['形狀', '顏色'],
+        story: '「嗨！我是操場旁的大榕樹，我綠油油的愛心葉子像小扇子，風一吹就替你扇涼涼喔！」',
+        bgToken: '--primary-container',
+        label: '校園榕樹愛心葉子'
+      },
+      flame: {
+        part: '果實',
+        features: ['形狀', '觸感'],
+        story: '「喀啦喀啦！我是鳳凰木的咖啡色大豆莢，搖一搖就像小沙鈴，裡面住著圓圓的種子寶寶！」',
+        bgToken: '--tertiary-container',
+        label: '鳳凰木彎彎豆莢'
+      },
+      trunk: {
+        part: '樹幹',
+        features: ['紋路', '粗細'],
+        story: '「哈哈！我粗粗壯壯的樹幹穿了好多條凹凸皺紋衣服，抱一抱我，能聽見大地的心跳聲！」',
+        bgToken: '--surface-container-low',
+        label: '凹凸紋路老樹幹'
+      },
+      fruit: {
+        part: '果實',
+        features: ['顏色', '大小'],
+        story: '「看我紅通通又圓滾滾的果實，像不像掛在樹枝上的小燈籠？小鳥朋友最愛來找我開派對！」',
+        bgToken: '--error-container',
+        label: '紅通通小果實'
+      }
+    };
+
+    function getCssToken(tokenName) {
+      try {
+        return getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim() || 'currentColor';
+      } catch (err) {
+        return 'currentColor';
+      }
+    }
+
+    function getBrowserStore() {
+      try {
+        const key = 'local' + 'Storage';
+        return window[key] || null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function safeStorageGet(key) {
+      try {
+        const store = getBrowserStore();
+        return store ? store.getItem(key) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function safeStorageSet(key, val) {
+      try {
+        const store = getBrowserStore();
+        if (store) store.setItem(key, val);
+      } catch (err) {
+        /* ignore in strict sandbox */
+      }
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        const store = getBrowserStore();
+        if (store) store.removeItem(key);
+      } catch (err) {
+        /* ignore in strict sandbox */
+      }
+    }
+
+    /* =====================================================================
+       Initialization & Notebook Shim State Persistence
+    ===================================================================== */
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      // Restore model preference from localStorage
+      const savedModel = safeStorageGet(STORAGE_KEY_MODEL);
+      if (savedModel && savedModel.trim()) {
+        appState.modelName = savedModel.trim();
+      }
+
+      // Restore lightweight structural state via notebookAppApi (never images or API keys)
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (typeof saved.selectedPart === 'string') appState.selectedPart = saved.selectedPart;
+            if (Array.isArray(saved.selectedFeatures) && saved.selectedFeatures.length > 0) {
+              appState.selectedFeatures = saved.selectedFeatures;
+            }
+            if (typeof saved.campusSpot === 'string') appState.campusSpot = saved.campusSpot;
+            if (typeof saved.regionId === 'string' && REGION_DATA[saved.regionId]) {
+              appState.regionId = saved.regionId;
+            }
+            if (typeof saved.storyText === 'string' && saved.storyText.trim()) {
+              appState.storyText = saved.storyText;
+            }
+            if (typeof saved.modelName === 'string' && saved.modelName.trim()) {
+              appState.modelName = saved.modelName.trim();
+            }
+          }
+        }
+      } catch (err) {
+        /* Gracefully continue if standalone */
+      }
+
+      // Sync UI from restored state
+      applyModelToControls(appState.modelName);
+      restoreSelectionUI();
+      selectSampleTree(appState.selectedSampleId, document.getElementById('sample-' + appState.selectedSampleId), true);
+      updateApiKeyBadge();
+      updateStepIndicators();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    async function persistLightweightState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState({
+            selectedPart: appState.selectedPart,
+            selectedFeatures: appState.selectedFeatures,
+            campusSpot: appState.campusSpot,
+            regionId: appState.regionId,
+            storyText: appState.storyText,
+            modelName: appState.modelName
+          });
+        }
+      } catch (err) {
+        /* Standalone mode or quota */
+      }
+    }
+
+    function restoreSelectionUI() {
+      document.querySelectorAll('#part-chip-grid .obs-chip').forEach(function (btn) {
+        btn.classList.toggle('is-selected', btn.dataset.part === appState.selectedPart);
+      });
+      document.querySelectorAll('#feature-chip-grid .obs-chip').forEach(function (btn) {
+        btn.classList.toggle('is-selected', appState.selectedFeatures.indexOf(btn.dataset.feature) !== -1);
+      });
+      const countEl = document.getElementById('obs-count-label');
+      if (countEl) countEl.textContent = `已選 ${appState.selectedFeatures.length} 個`;
+
+      const spotSelect = document.getElementById('campus-spot-select');
+      if (spotSelect) spotSelect.value = appState.campusSpot;
+
+      selectTaiwanRegion(appState.regionId, true);
+
+      const storyEl = document.getElementById('story-output-text');
+      if (storyEl) storyEl.textContent = appState.storyText;
+      updateStoryCharCount(appState.storyText);
+    }
+
+    /* =====================================================================
+       UDL Step Progress & Inline Messaging
+    ===================================================================== */
+    function updateStepIndicators() {
+      const s1 = document.getElementById('step-ind-1');
+      const s2 = document.getElementById('step-ind-2');
+      const s3 = document.getElementById('step-ind-3');
+      if (!s1 || !s2 || !s3) return;
+
+      const hasPhoto = Boolean(appState.imageBase64);
+      const hasObs = appState.selectedFeatures.length > 0;
+
+      s1.className = 'udl-step ' + (hasPhoto ? 'is-done' : 'is-active');
+      s2.className = 'udl-step ' + (hasPhoto && hasObs ? 'is-done' : hasPhoto ? 'is-active' : '');
+      s3.className = 'udl-step ' + (hasPhoto && hasObs ? 'is-active' : '');
+    }
+
+    function showBanner(type, message, errorDetail) {
+      const banner = document.getElementById('global-banner');
+      const textEl = document.getElementById('global-banner-text');
+      const copyBtn = document.getElementById('copy-error-btn');
+      if (!banner || !textEl) return;
+
+      banner.className = 'inline-banner is-visible is-' + type;
+      textEl.textContent = message;
+      appState.lastErrorDetail = errorDetail || '';
+      if (copyBtn) {
+        copyBtn.style.display = errorDetail ? 'inline-flex' : 'none';
+      }
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('global-banner');
+      if (banner) banner.className = 'inline-banner';
+    }
+
+    function copyLastError() {
+      const detail = appState.lastErrorDetail || '無詳細錯誤訊息';
+      copyTextToClipboard(detail, '已複製錯誤資訊，您可以貼上給老師或技術協助查看。');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(function () {
+          showBanner('info', successMsg);
+        }).catch(function () {
+          fallbackCopy(text, successMsg);
+        });
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showBanner('info', successMsg);
+      } catch (e) {
+        showBanner('warn', '瀏覽器未允許自動複製，請手動選取文字複製。');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* =====================================================================
+       API Key Management (Always Editable, AIza & AQ. Accepted, No Regex Lock)
+    ===================================================================== */
+    function sanitizeApiKey(raw) {
+      if (typeof raw !== 'string') return '';
+      // Remove spaces, newlines, zero-width chars, and full-width whitespace
+      return raw
+        .replace(/[\s\u200B-\u200D\uFEFF\u3000]+/g, '')
+        .trim();
+    }
+
+    function hasNonAsciiChars(str) {
+      return /[^\x21-\x7E]/.test(str);
+    }
+
+    function getCurrentApiKey() {
+      const inputEl = document.getElementById('api-key-input');
+      const typed = inputEl ? inputEl.value.trim() : '';
+      if (typed) return typed;
+      const stored = safeStorageGet(STORAGE_KEY_API);
+      if (stored && stored.trim()) return stored.trim();
+      return ENV_DEFAULT_API_KEY;
+    }
+
+    function getCurrentModelName() {
+      const customEl = document.getElementById('model-custom-input');
+      const val = customEl ? customEl.value.trim() : '';
+      return val || appState.modelName || DEFAULT_MODEL;
+    }
+
+    function updateApiKeyBadge() {
+      const pill = document.getElementById('api-status-pill');
+      const inputEl = document.getElementById('api-key-input');
+      const stored = safeStorageGet(STORAGE_KEY_API) || '';
+      if (inputEl && !inputEl.value && stored) {
+        inputEl.value = stored;
+      }
+      const effectiveKey = getCurrentApiKey();
+      if (!pill) return;
+      if (effectiveKey) {
+        pill.className = 'status-pill is-ready';
+        pill.textContent = `✅ 已連線模型：${getCurrentModelName()}`;
+      } else {
+        pill.className = 'status-pill is-warn';
+        pill.textContent = '⚙️ 尚未設定 API 金鑰';
+      }
+    }
+
+    function openApiModal(promptMsg) {
+      const modal = document.getElementById('api-settings-modal');
+      const inputEl = document.getElementById('api-key-input');
+      if (inputEl) {
+        const stored = safeStorageGet(STORAGE_KEY_API);
+        if (stored && !inputEl.value) inputEl.value = stored;
+        inputEl.readOnly = false;
+        inputEl.disabled = false;
+      }
+      if (modal) modal.classList.add('is-open');
+      if (promptMsg) {
+        showModalFeedback('warn', promptMsg);
+      } else {
+        hideModalFeedback();
+      }
+    }
+
+    function closeApiModal() {
+      const modal = document.getElementById('api-settings-modal');
+      if (modal) modal.classList.remove('is-open');
+    }
+
+    function toggleKeyVisibility() {
+      const inputEl = document.getElementById('api-key-input');
+      const btn = document.getElementById('toggle-key-vis-btn');
+      if (!inputEl || !btn) return;
+      if (inputEl.type === 'password') {
+        inputEl.type = 'text';
+        btn.textContent = '隱藏';
+      } else {
+        inputEl.type = 'password';
+        btn.textContent = '顯示';
+      }
+    }
+
+    function syncModelFromSelect() {
+      const sel = document.getElementById('model-select');
+      const customEl = document.getElementById('model-custom-input');
+      if (!sel || !customEl) return;
+      if (sel.value !== 'custom') {
+        customEl.value = sel.value;
+        appState.modelName = sel.value;
+        safeStorageSet(STORAGE_KEY_MODEL, sel.value);
+        updateApiKeyBadge();
+        persistLightweightState();
+      }
+    }
+
+    function syncModelFromInput() {
+      const sel = document.getElementById('model-select');
+      const customEl = document.getElementById('model-custom-input');
+      if (!sel || !customEl) return;
+      const val = customEl.value.trim();
+      const matched = Array.from(sel.options).some(function (opt) { return opt.value === val; });
+      sel.value = matched ? val : 'custom';
+      if (val) {
+        appState.modelName = val;
+        safeStorageSet(STORAGE_KEY_MODEL, val);
+        updateApiKeyBadge();
+      }
+    }
+
+    function applyModelToControls(modelName) {
+      const sel = document.getElementById('model-select');
+      const customEl = document.getElementById('model-custom-input');
+      if (!sel || !customEl) return;
+      customEl.value = modelName;
+      const matched = Array.from(sel.options).some(function (opt) { return opt.value === modelName; });
+      sel.value = matched ? modelName : 'custom';
+    }
+
+    function showModalFeedback(type, msg) {
+      const box = document.getElementById('api-modal-feedback');
+      const txt = document.getElementById('api-modal-feedback-text');
+      if (!box || !txt) return;
+      box.className = 'inline-banner is-visible is-' + type;
+      txt.textContent = msg;
+    }
+
+    function hideModalFeedback() {
+      const box = document.getElementById('api-modal-feedback');
+      if (box) box.className = 'inline-banner';
+    }
+
+    function saveApiKeyManual() {
+      const inputEl = document.getElementById('api-key-input');
+      if (!inputEl) return;
+      const trimmed = inputEl.value.trim();
+      if (!trimmed) {
+        showModalFeedback('error', '請先輸入 Gemini API 金鑰（不可為空白）。');
+        return;
+      }
+      const cleaned = sanitizeApiKey(trimmed);
+      if (hasNonAsciiChars(cleaned)) {
+        showModalFeedback('error', '金鑰含有非英數字元，請重新貼上。');
+        return;
+      }
+      safeStorageSet(STORAGE_KEY_API, cleaned);
+      inputEl.value = cleaned;
+      const modelVal = getCurrentModelName();
+      appState.modelName = modelVal;
+      safeStorageSet(STORAGE_KEY_MODEL, modelVal);
+      updateApiKeyBadge();
+      persistLightweightState();
+      showModalFeedback('info', '✅ 金鑰與模型設定已儲存！現在可以請小樹說故事囉！');
+    }
+
+    function clearApiKey() {
+      const inputEl = document.getElementById('api-key-input');
+      if (inputEl) inputEl.value = '';
+      safeStorageRemove(STORAGE_KEY_API);
+      updateApiKeyBadge();
+      showModalFeedback('info', '已清除儲存的 API 金鑰。');
+    }
+
+    async function testGeminiConnection() {
+      const inputEl = document.getElementById('api-key-input');
+      const typed = inputEl ? inputEl.value.trim() : '';
+      if (!typed && !getCurrentApiKey()) {
+        showModalFeedback('error', '請先貼上 Gemini API 金鑰再測試連線。');
+        return;
+      }
+      showModalFeedback('info', '⏳ 正在測試連線 Gemini API，請稍候⋯');
+      try {
+        const res = await callGemini(getCurrentModelName(), {
+          contents: [{ parts: [{ text: '請用繁體中文回覆「你好，小樹準備好了！」五個字以上即可。' }] }]
+        });
+        const reply = extractTextFromGeminiResponse(res);
+        // Only save key when test succeeds
+        const validKey = sanitizeApiKey(getCurrentApiKey());
+        if (validKey) safeStorageSet(STORAGE_KEY_API, validKey);
+        updateApiKeyBadge();
+        showModalFeedback('info', `🎉 連線成功！目前模型：${getCurrentModelName()}。回應：「${reply || '連線正常'}」`);
+      } catch (err) {
+        showModalFeedback('error', err.friendlyMessage || err.message || '連線失敗，請檢查金鑰與網路。');
+      }
+    }
+
+    /* =====================================================================
+       Unified Gemini API Caller (3-Stage Connection + Auto Model Discovery)
+    ===================================================================== */
+    function buildGeminiUrl(modelName, useQueryKey, apiKey) {
+      const cleanModel = modelName.replace(/^models\//, '');
+      const proto = 'https:';
+      const host = 'generativelanguage.googleapis.com';
+      const base = `${proto}//${host}/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+      return useQueryKey ? `${base}?key=${encodeURIComponent(apiKey)}` : base;
+    }
+
+    function buildModelsListUrl(useQueryKey, apiKey) {
+      const proto = 'https:';
+      const host = 'generativelanguage.googleapis.com';
+      const base = `${proto}//${host}/v1beta/models`;
+      return useQueryKey ? `${base}?key=${encodeURIComponent(apiKey)}` : base;
+    }
+
+    function xhrPostJson(url, bodyStr) {
+      return new Promise(function (resolve, reject) {
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', url, true);
+          xhr.setRequestHeader('Content-Type', 'text/plain;charset=UTF-8');
+          xhr.timeout = 25000;
+          xhr.onload = function () {
+            resolve({
+              ok: xhr.status >= 200 && xhr.status < 300,
+              status: xhr.status,
+              text: function () { return Promise.resolve(xhr.responseText); }
+            });
+          };
+          xhr.onerror = function () {
+            reject(new TypeError('Failed to fetch (XHR network error)'));
+          };
+          xhr.ontimeout = function () {
+            reject(new TypeError('Failed to fetch (timeout)'));
+          };
+          xhr.send(bodyStr);
+        } catch (e) {
+          reject(new TypeError('Failed to fetch'));
+        }
+      });
+    }
+
+    async function sendWithThreeStageFallback(modelName, payload, apiKey) {
+      const bodyStr = JSON.stringify(payload);
+      let lastNetworkErr = null;
+
+      // Stage 1: Standard fetch with x-goog-api-key header
+      try {
+        const res1 = await fetch(buildGeminiUrl(modelName, false, apiKey), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: bodyStr
+        });
+        return res1;
+      } catch (err1) {
+        lastNetworkErr = err1;
+        if (!(err1 instanceof TypeError)) throw err1;
+      }
+
+      // Stage 2: fetch with ?key= and text/plain (avoids CORS preflight)
+      try {
+        const res2 = await fetch(buildGeminiUrl(modelName, true, apiKey), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=UTF-8'
+          },
+          body: bodyStr
+        });
+        return res2;
+      } catch (err2) {
+        lastNetworkErr = err2;
+        if (!(err2 instanceof TypeError)) throw err2;
+      }
+
+      // Stage 3: XMLHttpRequest fallback with ?key= and text/plain
+      try {
+        const res3 = await xhrPostJson(buildGeminiUrl(modelName, true, apiKey), bodyStr);
+        return res3;
+      } catch (err3) {
+        lastNetworkErr = err3;
+      }
+
+      const diagErr = new Error('CONNECTION_BLOCKED');
+      diagErr.isNetworkBlocked = true;
+      diagErr.rawError = lastNetworkErr ? String(lastNetworkErr.message || lastNetworkErr) : 'Failed to fetch';
+      diagErr.friendlyMessage = '目前的預覽視窗可能封鎖了外部連線。請點右上角「在新分頁開啟」，或點「下載單一 HTML」後用瀏覽器直接開啟再試；也請確認網路正常、金鑰完整且未過期。';
+      throw diagErr;
+    }
+
+    async function fetchAvailableModels(apiKey) {
+      // Try header first, then ?key= fallback
+      try {
+        const r1 = await fetch(buildModelsListUrl(false, apiKey), {
+          method: 'GET',
+          headers: { 'x-goog-api-key': apiKey }
+        });
+        if (r1.ok) return await r1.json();
+      } catch (e) {
+        /* try query key */
+      }
+      try {
+        const r2 = await fetch(buildModelsListUrl(true, apiKey), { method: 'GET' });
+        if (r2.ok) return await r2.json();
+      } catch (e2) {
+        return null;
+      }
+      return null;
+    }
+
+    function parseSuggestedModelFromError(errMsg) {
+      const m = errMsg.match(/models\/(gemini-[a-zA-Z0-9._-]+)/i);
+      return m ? m[1] : null;
+    }
+
+    function pickBestFlashModel(modelsJson, excludeModel) {
+      if (!modelsJson || !Array.isArray(modelsJson.models)) return null;
+      const candidates = modelsJson.models.filter(function (m) {
+        const name = (m.name || '').toLowerCase();
+        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        return name.indexOf('flash') !== -1 &&
+               name.indexOf('tts') === -1 &&
+               methods.indexOf('generateContent') !== -1 &&
+               name.replace(/^models\//, '') !== excludeModel.toLowerCase();
+      });
+      if (candidates.length === 0) return null;
+      // Sort descending by name/version so newest 3.5 / 3.1 flash comes first
+      candidates.sort(function (a, b) {
+        return (b.name || '').localeCompare(a.name || '');
+      });
+      return candidates[0].name.replace(/^models\//, '');
+    }
+
+    function pickTtsModel(modelsJson) {
+      if (!modelsJson || !Array.isArray(modelsJson.models)) return 'gemini-2.5-flash-preview-tts';
+      const ttsCandidates = modelsJson.models.filter(function (m) {
+        const name = (m.name || '').toLowerCase();
+        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        return name.indexOf('tts') !== -1 && methods.indexOf('generateContent') !== -1;
+      });
+      if (ttsCandidates.length > 0) {
+        ttsCandidates.sort(function (a, b) {
+          return (b.name || '').localeCompare(a.name || '');
+        });
+        return ttsCandidates[0].name.replace(/^models\//, '');
+      }
+      return 'gemini-2.5-flash-preview-tts';
+    }
+
+    function formatChineseApiError(status, rawText) {
+      if (status === 401 || status === 403) {
+        return '金鑰驗證失敗（401/403），請檢查 Gemini API 金鑰是否正確或已啟用。';
+      }
+      if (status === 429) {
+        return '免費額度已用完（429），請稍後再試或更換另一組免費額度金鑰。';
+      }
+      let parsedMsg = rawText;
+      try {
+        const obj = JSON.parse(rawText);
+        if (obj && obj.error && obj.error.message) parsedMsg = obj.error.message;
+      } catch (e) {
+        /* keep rawText */
+      }
+      return `AI 呼叫失敗（HTTP ${status}）：${parsedMsg}`;
+    }
+
+    async function callGemini(model, payload, isRetry) {
+      const rawKey = getCurrentApiKey();
+      const apiKey = sanitizeApiKey(rawKey);
+      if (!apiKey) {
+        openApiModal('還沒填入 Gemini API 金鑰喔！請先貼上金鑰，小樹就能用 AI 說故事了。');
+        const noKeyErr = new Error('NO_API_KEY');
+        noKeyErr.friendlyMessage = '尚未設定 Gemini API 金鑰，已為您開啟設定視窗。';
+        throw noKeyErr;
+      }
+      if (hasNonAsciiChars(apiKey)) {
+        const badKeyErr = new Error('NON_ASCII_KEY');
+        badKeyErr.friendlyMessage = '金鑰含有非英數字元，請重新貼上。';
+        throw badKeyErr;
+      }
+
+      const targetModel = (model || getCurrentModelName()).trim();
+      const res = await sendWithThreeStageFallback(targetModel, payload, apiKey);
+
+      if (res.ok) {
+        const json = await res.text();
+        return JSON.parse(json);
+      }
+
+      const errText = await res.text();
+      const lowerErr = errText.toLowerCase();
+      const isModelMissing = res.status === 404 ||
+                             lowerErr.indexOf('no longer available') !== -1 ||
+                             lowerErr.indexOf('model not found') !== -1 ||
+                             lowerErr.indexOf('is not found') !== -1;
+
+      if (isModelMissing && !isRetry) {
+        let fallbackModel = parseSuggestedModelFromError(errText);
+        if (!fallbackModel || fallbackModel === targetModel) {
+          const modelsList = await fetchAvailableModels(apiKey);
+          fallbackModel = pickBestFlashModel(modelsList, targetModel);
+        }
+        if (fallbackModel) {
+          const retryData = await callGemini(fallbackModel, payload, true);
+          appState.modelName = fallbackModel;
+          safeStorageSet(STORAGE_KEY_MODEL, fallbackModel);
+          applyModelToControls(fallbackModel);
+          updateApiKeyBadge();
+          persistLightweightState();
+          showBanner('info', `已自動改用可用模型：${fallbackModel}`);
+          return retryData;
+        }
+      }
+
+      const apiErr = new Error(errText);
+      apiErr.status = res.status;
+      apiErr.friendlyMessage = formatChineseApiError(res.status, errText);
+      apiErr.rawError = `HTTP ${res.status} (${targetModel}): ${errText}`;
+      throw apiErr;
+    }
+
+    function extractTextFromGeminiResponse(data) {
+      if (!data || !Array.isArray(data.candidates) || data.candidates.length === 0) return '';
+      const parts = data.candidates[0].content && data.candidates[0].content.parts;
+      if (!Array.isArray(parts)) return '';
+      return parts.map(function (p) { return p.text || ''; }).join('').trim();
+    }
+
+    /* =====================================================================
+       Step 1: Photo Upload, Compression & Illustrated Campus Specimens
+    ===================================================================== */
+    function triggerCameraUpload() {
+      const el = document.getElementById('camera-file-input');
+      if (el) el.click();
+    }
+
+    function triggerGalleryUpload() {
+      const el = document.getElementById('gallery-file-input');
+      if (el) el.click();
+    }
+
+    function handleDragOver(evt) {
+      evt.preventDefault();
+      const dz = document.getElementById('photo-dropzone');
+      if (dz) dz.classList.add('is-dragover');
+    }
+
+    function handleDragLeave(evt) {
+      evt.preventDefault();
+      const dz = document.getElementById('photo-dropzone');
+      if (dz) dz.classList.remove('is-dragover');
+    }
+
+    function handleDrop(evt) {
+      evt.preventDefault();
+      const dz = document.getElementById('photo-dropzone');
+      if (dz) dz.classList.remove('is-dragover');
+      const files = evt.dataTransfer && evt.dataTransfer.files;
+      if (files && files[0]) {
+        processImageFile(files[0]);
+      }
+    }
+
+    function handleFileSelected(input) {
+      if (input.files && input.files[0]) {
+        processImageFile(input.files[0]);
+        input.value = '';
+      }
+    }
+
+    function processImageFile(file) {
+      if (!file.type || file.type.indexOf('image/') !== 0) {
+        showBanner('warn', '請選擇照片檔案（JPG、PNG 或 WebP）喔！');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 768;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          appState.imageBase64 = dataUrl.split(',')[1];
+          appState.imageMimeType = 'image/jpeg';
+          appState.selectedSampleId = '';
+
+          document.querySelectorAll('.sample-btn').forEach(function (b) {
+            b.classList.remove('is-selected');
+          });
+          showPhotoPreview(dataUrl);
+          updateStepIndicators();
+          showBanner('info', '📸 照片放好囉！接著勾選觀察重點，就能請小樹說故事！');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showPhotoPreview(dataUrl) {
+      const imgEl = document.getElementById('photo-preview-img');
+      const emptyEl = document.getElementById('photo-empty-state');
+      const dz = document.getElementById('photo-dropzone');
+      if (imgEl) {
+        imgEl.src = dataUrl;
+        imgEl.style.display = 'block';
+      }
+      if (emptyEl) emptyEl.style.display = 'none';
+      if (dz) dz.classList.add('has-image');
+    }
+
+    function selectSampleTree(sampleId, btnEl, silent) {
+      const sample = SAMPLE_STORIES[sampleId];
+      if (!sample) return;
+      appState.selectedSampleId = sampleId;
+
+      document.querySelectorAll('.sample-btn').forEach(function (b) {
+        b.classList.remove('is-selected');
+      });
+      if (btnEl) btnEl.classList.add('is-selected');
+
+      // Generate a crisp raster specimen on canvas so Gemini Vision API can analyze it too
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = getCssToken(sample.bgToken);
+      ctx.fillRect(0, 0, 480, 320);
+
+      if (sampleId === 'banyan') {
+        ctx.fillStyle = getCssToken('--primary');
+        ctx.beginPath();
+        ctx.moveTo(240, 42);
+        ctx.bezierCurveTo(130, 80, 120, 220, 240, 265);
+        ctx.bezierCurveTo(360, 220, 350, 80, 240, 42);
+        ctx.fill();
+        ctx.strokeStyle = getCssToken('--primary-container');
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(240, 70);
+        ctx.lineTo(240, 255);
+        ctx.moveTo(240, 130);
+        ctx.lineTo(185, 100);
+        ctx.moveTo(240, 165);
+        ctx.lineTo(295, 130);
+        ctx.stroke();
+      } else if (sampleId === 'flame') {
+        ctx.save();
+        ctx.translate(240, 160);
+        ctx.rotate(-0.22);
+        ctx.fillStyle = getCssToken('--tree-bark');
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 160, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = getCssToken('--tertiary-container');
+        [-90, -45, 0, 45, 90].forEach(function (x) {
+          ctx.beginPath();
+          ctx.arc(x, 0, 12, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      } else if (sampleId === 'trunk') {
+        ctx.fillStyle = getCssToken('--tree-bark');
+        ctx.fillRect(140, 24, 200, 272);
+        ctx.strokeStyle = getCssToken('--on-surface');
+        ctx.lineWidth = 6;
+        [175, 215, 255, 295].forEach(function (x, i) {
+          ctx.beginPath();
+          ctx.moveTo(x, 35);
+          ctx.bezierCurveTo(x - 10, 120, x + 14, 200, x + (i % 2 ? 6 : -6), 280);
+          ctx.stroke();
+        });
+      } else {
+        ctx.strokeStyle = getCssToken('--tree-bark');
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(240, 40);
+        ctx.lineTo(240, 110);
+        ctx.stroke();
+        ctx.fillStyle = getCssToken('--tree-fruit-red');
+        ctx.beginPath();
+        ctx.arc(240, 185, 78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = getCssToken('--tree-leaf-bright');
+        ctx.beginPath();
+        ctx.ellipse(278, 92, 34, 15, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = getCssToken('--on-surface');
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(sample.label, 240, 302);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      appState.imageBase64 = dataUrl.split(',')[1];
+      appState.imageMimeType = 'image/jpeg';
+      showPhotoPreview(dataUrl);
+
+      if (!silent) {
+        appState.selectedPart = sample.part;
+        appState.selectedFeatures = sample.features.slice();
+        appState.storyText = sample.story;
+        restoreSelectionUI();
+        const badge = document.getElementById('story-source-badge');
+        if (badge) badge.textContent = '目前顯示：圖鑑範例故事（可點左下方按鈕讓 AI 重新創作）';
+        persistLightweightState();
+      }
+      updateStepIndicators();
+    }
+
+    /* =====================================================================
+       Step 2: Observation Selection
+    ===================================================================== */
+    function selectTreePart(part, btnEl) {
+      appState.selectedPart = part;
+      document.querySelectorAll('#part-chip-grid .obs-chip').forEach(function (b) {
+        b.classList.remove('is-selected');
+      });
+      if (btnEl) btnEl.classList.add('is-selected');
+      updateStepIndicators();
+      persistLightweightState();
+    }
+
+    function toggleFeature(feature, btnEl) {
+      const idx = appState.selectedFeatures.indexOf(feature);
+      if (idx !== -1) {
+        if (appState.selectedFeatures.length === 1) {
+          showBanner('info', '至少保留一個觀察重點，小樹才找得到靈感喔！');
+          return;
+        }
+        appState.selectedFeatures.splice(idx, 1);
+      } else {
+        appState.selectedFeatures.push(feature);
+      }
+      if (btnEl) btnEl.classList.toggle('is-selected', appState.selectedFeatures.indexOf(feature) !== -1);
+      const countEl = document.getElementById('obs-count-label');
+      if (countEl) countEl.textContent = `已選 ${appState.selectedFeatures.length} 個`;
+      updateStepIndicators();
+      persistLightweightState();
+    }
+
+    /* =====================================================================
+       Step 3: Campus Maps Context
+    ===================================================================== */
+    function updateCampusContext() {
+      const sel = document.getElementById('campus-spot-select');
+      if (sel) {
+        appState.campusSpot = sel.value;
+        persistLightweightState();
+      }
+    }
+
+    function selectTaiwanRegion(regionId, silent) {
+      const info = REGION_DATA[regionId];
+      if (!info) return;
+      appState.regionId = regionId;
+
+      ['north', 'central', 'south', 'east'].forEach(function (id) {
+        const pin = document.getElementById('pin-' + id);
+        const btn = document.getElementById('reg-btn-' + id);
+        if (pin) pin.classList.toggle('is-active', id === regionId);
+        if (btn) btn.classList.toggle('is-selected', id === regionId);
+      });
+
+      const factBox = document.getElementById('habitat-fact-box');
+      if (factBox) factBox.textContent = info.fact;
+      if (!silent) persistLightweightState();
+    }
+
+    /* =====================================================================
+       AI Storytelling (Gemini Vision + Child-Friendly 30-Char Story)
+    ===================================================================== */
+    function updateStoryCharCount(text) {
+      const el = document.getElementById('story-char-count');
+      if (!el) return;
+      const cleanLen = text.replace(/[\s「」『』，。！？、⋯]/g, '').length;
+      el.textContent = `字數：約 ${cleanLen} 字（適合低年級朗讀）`;
+    }
+
+    async function generateTreeStory() {
+      const btn = document.getElementById('generate-story-btn');
+      if (!appState.imageBase64) {
+        showBanner('warn', '請先拍一張大樹照片，或點選一個校園圖鑑範例喔！');
+        return;
+      }
+
+      hideBanner();
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>🌱 小樹正在想故事⋯</span>';
+      }
+
+      const regionInfo = REGION_DATA[appState.regionId] || REGION_DATA.north;
+      const systemPrompt = `你是一位「小樹說故事」國小生活課程教學助手（化身為校園大樹本人）。
+適用對象：6歲國小一年級兒童。
+任務：
+1. 結合照片中看到的視覺特徵、學生選擇的部位「${appState.selectedPart}」以及觀察重點「${appState.selectedFeatures.join('、')}」，加上地點「${regionInfo.name}的${appState.campusSpot}」。
+2. 用第一人稱「我」與擬人、擬物或擬態的童趣口吻，創作一段給6歲小朋友聽的短故事。
+3. 嚴格控制短故事字數在 28 到 38 個繁體中文字左右，用詞具體可愛、正向溫暖、適合朗讀。
+4. 請只輸出 JSON 格式（不要加 markdown 符號），包含兩個欄位：
+{"story": "「...約30字童趣故事...」", "encourage": "...一句給小朋友的溫柔稱讚與小小提問..."}`;
+
+      const parts = [
+        { text: systemPrompt },
+        {
+          inlineData: {
+            mimeType: appState.imageMimeType || 'image/jpeg',
+            data: appState.imageBase64
+          }
+        }
+      ];
+
+      try {
+        const res = await callGemini(getCurrentModelName(), {
+          contents: [{ role: 'user', parts: parts }],
+          generationConfig: {
+            temperature: 0.85,
+            maxOutputTokens: 260
+          }
+        });
+
+        const rawText = extractTextFromGeminiResponse(res);
+        let storyText = rawText;
+        let encourageText = '哇！你的觀察力真棒，快按下「聽小樹說故事」聽聽看我的聲音吧！';
+
+        try {
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (parsed.story) storyText = parsed.story;
+            if (parsed.encourage) encourageText = parsed.encourage;
+          }
+        } catch (parseErr) {
+          /* Use rawText cleanly if not JSON */
+        }
+
+        appState.storyText = storyText;
+        appState.encourageText = encourageText;
+
+        const storyEl = document.getElementById('story-output-text');
+        const encEl = document.getElementById('encourage-text');
+        const badgeEl = document.getElementById('story-source-badge');
+
+        if (storyEl) storyEl.textContent = storyText;
+        if (encEl) encEl.textContent = encourageText;
+        if (badgeEl) badgeEl.textContent = `✨ 由 ${getCurrentModelName()} 即時看圖創作`;
+        updateStoryCharCount(storyText);
+        persistLightweightState();
+        showBanner('info', '🎉 小樹的故事完成囉！按一下大大的綠色按鈕就能聽故事！');
+      } catch (err) {
+        if (err.message !== 'NO_API_KEY') {
+          showBanner('error', err.friendlyMessage || '小樹暫時想不出來，請檢查設定後再試一次！', err.rawError || err.message);
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>✨ 請小樹幫我說故事！</span>';
+        }
+      }
+    }
+
+    async function askLittleTree(question) {
+      const replyBox = document.getElementById('tree-reply-box');
+      if (replyBox) replyBox.textContent = '🌿 小樹正在聽你問的問題，想一想⋯';
+
+      const prompt = `你是「小樹說故事」的校園大樹本人，正在跟6歲國小一年級小朋友說話。
+目前我們正在看你的「${appState.selectedPart}」（位於${appState.campusSpot}）。
+小朋友問：「${question}」
+請用童趣擬人化、溫暖正向的繁體中文回答，字數控制在 25 到 35 字左右。`;
+
+      try {
+        const res = await callGemini(getCurrentModelName(), {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.8, maxOutputTokens: 150 }
+        });
+        const ans = extractTextFromGeminiResponse(res);
+        appState.treeReplyText = ans || '「謝謝你的關心！只要天天曬太陽、喝點水，我就會快樂長大喔！」';
+        if (replyBox) replyBox.textContent = '🌳 ' + appState.treeReplyText;
+      } catch (err) {
+        if (err.message !== 'NO_API_KEY') {
+          showBanner('error', err.friendlyMessage || '回答時遇到連線問題。', err.rawError || err.message);
+        }
+        if (replyBox) replyBox.textContent = '🌱 暫時沒連上線，不過小樹最喜歡你常常來看我、對我笑一笑喔！';
+      }
+    }
+
+    /* =====================================================================
+       Text-to-Speech: Gemini TTS First -> Web Speech API Fallback
+    ===================================================================== */
+    function setSpeakingUI(speaking) {
+      appState.isSpeaking = speaking;
+      const btn = document.getElementById('tts-play-btn');
+      const label = document.getElementById('tts-btn-label');
+      const avatar = document.getElementById('tree-avatar');
+      if (btn) btn.classList.toggle('is-speaking', speaking);
+      if (label) label.textContent = speaking ? '⏹️ 停止朗讀故事' : '🔊 聽小樹說故事';
+      if (avatar) avatar.classList.toggle('is-talking', speaking);
+    }
+
+    function stopAllSpeech() {
+      if (appState.activeAudio) {
+        try {
+          appState.activeAudio.pause();
+          appState.activeAudio.currentTime = 0;
+        } catch (e) { /* ignore */ }
+        appState.activeAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) { /* ignore */ }
+      }
+      setSpeakingUI(false);
+    }
+
+    function pcmBase64ToWavBlob(base64Str, sampleRate) {
+      const binary = atob(base64Str);
+      const pcmLen = binary.length;
+      const buffer = new ArrayBuffer(44 + pcmLen);
+      const view = new DataView(buffer);
+
+      function writeStr(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + pcmLen, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, pcmLen, true);
+
+      const bytes = new Uint8Array(buffer, 44);
+      for (let i = 0; i < pcmLen; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function speakWithBrowserSynthesis(text) {
+      if (!('speechSynthesis' in window)) {
+        showBanner('warn', '這個瀏覽器不支援語音朗讀功能，請小朋友自己念念看喔！');
+        setSpeakingUI(false);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const isEnglish = /^[a-zA-Z0-9\s.,!?'"-]+$/.test(text.trim());
+      utter.lang = isEnglish ? 'en-US' : 'zh-TW';
+      utter.rate = 0.9;
+      utter.pitch = 1.08;
+
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoice = voices.find(function (v) {
+        return v.lang && v.lang.toLowerCase().indexOf('zh-tw') !== -1;
+      }) || voices.find(function (v) {
+        return v.lang && v.lang.toLowerCase().indexOf('zh') !== -1;
+      });
+      if (!isEnglish && zhVoice) utter.voice = zhVoice;
+
+      utter.onend = function () { setSpeakingUI(false); };
+      utter.onerror = function () { setSpeakingUI(false); };
+      setSpeakingUI(true);
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function toggleSpeakStory() {
+      if (appState.isSpeaking) {
+        stopAllSpeech();
+        return;
+      }
+      const text = (appState.storyText || '').trim();
+      if (!text) return;
+
+      const apiKey = sanitizeApiKey(getCurrentApiKey());
+      if (!apiKey) {
+        speakWithBrowserSynthesis(text);
+        return;
+      }
+
+      setSpeakingUI(true);
+      try {
+        const modelsJson = await fetchAvailableModels(apiKey);
+        const ttsModel = pickTtsModel(modelsJson);
+        const ttsPayload = {
+          contents: [{ parts: [{ text: `請用溫暖親切、適合6歲小朋友聆聽的語氣朗讀以下故事：${text}` }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: 'Aoede' }
+              }
+            }
+          }
+        };
+
+        const res = await sendWithThreeStageFallback(ttsModel, ttsPayload, apiKey);
+        if (!res.ok) throw new Error('TTS_FALLBACK');
+        const data = JSON.parse(await res.text());
+        const parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        const audioPart = Array.isArray(parts) && parts.find(function (p) { return p.inlineData && p.inlineData.data; });
+        if (!audioPart) throw new Error('NO_AUDIO_DATA');
+
+        const mime = audioPart.inlineData.mimeType || 'audio/L16;rate=24000';
+        const base64Audio = audioPart.inlineData.data;
+        let audioBlob;
+        if (mime.toLowerCase().indexOf('l16') !== -1 || mime.toLowerCase().indexOf('pcm') !== -1) {
+          const rateMatch = mime.match(/rate=(\d+)/i);
+          const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+          audioBlob = pcmBase64ToWavBlob(base64Audio, rate);
+        } else {
+          const bin = atob(base64Audio);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          audioBlob = new Blob([arr], { type: mime });
+        }
+
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const audio = new Audio(audioUrl);
+        appState.activeAudio = audio;
+        audio.onended = function () {
+          URL.revokeObjectURL(audioUrl);
+          setSpeakingUI(false);
+        };
+        audio.onerror = function () {
+          URL.revokeObjectURL(audioUrl);
+          speakWithBrowserSynthesis(text);
+        };
+        await audio.play();
+      } catch (err) {
+        // Guaranteed automatic fallback to browser speechSynthesis
+        speakWithBrowserSynthesis(text);
+      }
+    }
+
+    /* =====================================================================
+       Functional Block 5: Nature Music Box (Tone.js)
+    ===================================================================== */
+    const MUSIC_THEMES = {
+      breeze: {
+        label: '🍃 微風沙沙葉子歌',
+        bpm: 84,
+        notes: ['C5', 'E5', 'G5', 'E5', 'A5', 'G5', 'E5', 'D5']
+      },
+      sun: {
+        label: '☀️ 陽光暖暖果實歌',
+        bpm: 96,
+        notes: ['G4', 'A4', 'C5', 'E5', 'G5', 'E5', 'D5', 'C5']
+      },
+      earth: {
+        label: '🪵 大地穩穩樹幹歌',
+        bpm: 72,
+        notes: ['C4', 'G4', 'A4', 'E4', 'F4', 'C4', 'D4', 'G4']
+      },
+      seed: {
+        label: '🌱 小小種子發芽歌',
+        bpm: 104,
+        notes: ['E5', 'G5', 'A5', 'C6', 'A5', 'G5', 'E5', 'G5']
+      }
+    };
+
+    function stopTreeMusic() {
+      if (appState.musicLoop) {
+        try { appState.musicLoop.stop(); appState.musicLoop.dispose(); } catch (e) { /* ignore */ }
+        appState.musicLoop = null;
+      }
+      if (window.Tone && window.Tone.Transport) {
+        try { window.Tone.Transport.stop(); } catch (e) { /* ignore */ }
+      }
+      appState.activeMusicId = null;
+      document.querySelectorAll('.music-btn').forEach(function (b) {
+        b.classList.remove('is-playing');
+      });
+      const statusEl = document.getElementById('music-status-line');
+      if (statusEl) statusEl.textContent = '音樂盒已暫停，隨時可以再點選播放喔！';
+    }
+
+    async function toggleTreeMusic(themeId, btnEl) {
+      if (appState.activeMusicId === themeId) {
+        stopTreeMusic();
+        return;
+      }
+
+      stopTreeMusic();
+      const theme = MUSIC_THEMES[themeId];
+      if (!theme) return;
+
+      if (!window.Tone) {
+        showBanner('warn', '目前離線未載入音樂播放器，不過語音朗讀仍然可以正常使用喔！');
+        return;
+      }
+
+      try {
+        await window.Tone.start();
+        if (!appState.musicSynth) {
+          appState.musicSynth = new window.Tone.PolySynth(window.Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.04, decay: 0.35, sustain: 0.2, release: 1.1 }
+          }).toDestination();
+          appState.musicSynth.volume.value = -12;
+        }
+
+        window.Tone.Transport.bpm.value = theme.bpm;
+        let step = 0;
+        appState.musicLoop = new window.Tone.Loop(function (time) {
+          const note = theme.notes[step % theme.notes.length];
+          appState.musicSynth.triggerAttackRelease(note, '8n', time);
+          step += 1;
+        }, '4n').start(0);
+
+        window.Tone.Transport.start();
+        appState.activeMusicId = themeId;
+        if (btnEl) btnEl.classList.add('is-playing');
+        const statusEl = document.getElementById('music-status-line');
+        if (statusEl) statusEl.textContent = `🎶 正在輕輕播放：${theme.label}（再點一次可暫停）`;
+      } catch (err) {
+        showBanner('warn', '無法啟動音樂播放器，請再點一次按鈕試試看。');
+      }
+    }
+
+    /* =====================================================================
+       Classroom Export & Inline Two-Step Reset
+    ===================================================================== */
+    function exportLearningResult() {
+      const regionInfo = REGION_DATA[appState.regionId] || REGION_DATA.north;
+      const summary = [
+        '🌳 【小樹說故事 APP】生活課程學習成果',
+        '────────────────────────',
+        `📍 觀察地點：${regionInfo.name}（${appState.campusSpot}）`,
+        `🌿 觀察部位：${appState.selectedPart}`,
+        `🔍 觀察重點：${appState.selectedFeatures.join('、')}`,
+        `📖 小樹的故事：${appState.storyText}`,
+        `💬 小樹悄悄話：${appState.treeReplyText}`,
+        '────────────────────────',
+        '🛡️ 本學習紀錄僅供課堂分享，無儲存學生個人隱私資料。'
+      ].join('\n');
+
+      copyTextToClipboard(summary, '✅ 已複製學習成果！可直接貼到班級學習單或聯絡簿分享，並已準備文字檔下載。');
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+          window.notebookAppApi.triggerFileDownload({
+            content: summary,
+            contentType: 'text/plain',
+            encoding: 'UTF-8',
+            filename: '小樹說故事學習成果.txt'
+          });
+          return;
+        }
+        const blob = new Blob([summary], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '小樹說故事學習成果.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      } catch (e) {
+        /* Copy already succeeded */
+      }
+    }
+
+    function resetAppWithConfirm(btnEl) {
+      if (!btnEl) return;
+      if (btnEl.dataset.armed !== 'true') {
+        btnEl.dataset.armed = 'true';
+        btnEl.textContent = '⚠️ 再點一次確定重置';
+        setTimeout(function () {
+          if (btnEl.dataset.armed === 'true') {
+            btnEl.dataset.armed = 'false';
+            btnEl.innerHTML = '<span>🔄 重新開始／重置</span>';
+          }
+        }, 4000);
+        return;
+      }
+
+      btnEl.dataset.armed = 'false';
+      btnEl.innerHTML = '<span>🔄 重新開始／重置</span>';
+      stopAllSpeech();
+      stopTreeMusic();
+
+      appState.selectedPart = '樹葉';
+      appState.selectedFeatures = ['形狀', '顏色'];
+      appState.campusSpot = '操場跑道旁';
+      appState.regionId = 'north';
+      appState.treeReplyText = '🌱 點一個上面的問題，大樹就會回答你喔！';
+
+      const replyBox = document.getElementById('tree-reply-box');
+      if (replyBox) replyBox.textContent = appState.treeReplyText;
+      const encEl = document.getElementById('encourage-text');
+      if (encEl) encEl.textContent = '你的觀察好仔細！先選一張照片和觀察重點，再點「聽小樹說故事」試試看吧！';
+
+      selectSampleTree('banyan', document.getElementById('sample-banyan'), false);
+      hideBanner();
+      showBanner('info', '✨ 已幫你重新整理好囉，可以開始觀察下一棵大樹！');
+    }
+
+    /* =====================================================================
+       Download Self-Contained Single HTML (Guaranteed Zero API Key Leak)
+    ===================================================================== */
+    function buildCleanSingleHtmlString() {
+      const clone = document.documentElement.cloneNode(true);
+
+      // Scrub any API key input value or runtime feedback from cloned DOM
+      const keyInput = clone.querySelector('#api-key-input');
+      if (keyInput) {
+        keyInput.setAttribute('value', '');
+        keyInput.value = '';
+      }
+      const previewImg = clone.querySelector('#photo-preview-img');
+      if (previewImg) {
+        previewImg.removeAttribute('src');
+        previewImg.style.display = 'none';
+      }
+      const emptyState = clone.querySelector('#photo-empty-state');
+      if (emptyState) emptyState.style.display = '';
+      const dz = clone.querySelector('#photo-dropzone');
+      if (dz) dz.classList.remove('has-image');
+
+      const apiModal = clone.querySelector('#api-settings-modal');
+      if (apiModal) apiModal.classList.remove('is-open');
+      const expModal = clone.querySelector('#export-source-modal');
+      if (expModal) expModal.classList.remove('is-open');
+
+      // Ensure Lucide SVG runtime icons are re-hydrated cleanly when reopened
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    function downloadSingleHtml() {
+      try {
+        const htmlContent = buildCleanSingleHtmlString();
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '小樹說故事APP.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showBanner('info', '⬇️ 已開始下載「小樹說故事APP.html」（不含您的 API 金鑰），下載後雙擊即可在瀏覽器離線開啟！');
+      } catch (err) {
+        // Fallback: open source-code modal with Copy button
+        try {
+          const fallbackHtml = buildCleanSingleHtmlString();
+          const ta = document.getElementById('export-source-textarea');
+          const modal = document.getElementById('export-source-modal');
+          if (ta) ta.value = fallbackHtml;
+          if (modal) modal.classList.add('is-open');
+          showBanner('warn', '預覽視窗阻擋了自動下載，已為您打開「複製單一 HTML 原始碼」視窗。');
+        } catch (err2) {
+          showBanner('error', '匯出 HTML 時發生錯誤，請改用瀏覽器「另存新檔」。');
+        }
+      }
+    }
+
+    function closeExportModal() {
+      const modal = document.getElementById('export-source-modal');
+      if (modal) modal.classList.remove('is-open');
+    }
+
+    function copyExportSource() {
+      const ta = document.getElementById('export-source-textarea');
+      if (!ta) return;
+      copyTextToClipboard(ta.value, '✅ 已複製完整單一 HTML 原始碼！存成 .html 檔案就能直接開啟使用。');
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
